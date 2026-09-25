@@ -1,140 +1,143 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import test from 'ava';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
 import detectIndent from './index.js';
+
+/* eslint-disable unicorn/prefer-string-repeat -- The expected values below are the literal indent strings under test, so they read better spelled out than as `' '.repeat(4)`. */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const getFile = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 
-test('return indentation stats for spaces', t => {
+test('return indentation stats for spaces', () => {
 	const stats = detectIndent(getFile('fixture/space.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '    ',
 		type: 'space',
 	});
 });
 
-test('return indentation stats for multiple tabs', t => {
+test('return indentation stats for multiple tabs', () => {
 	const stats = detectIndent(getFile('fixture/tab-four.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '\t\t\t\t',
 		type: 'tab',
 	});
 });
 
-test('return indentation stats for tabs', t => {
+test('return indentation stats for tabs', () => {
 	const stats = detectIndent(getFile('fixture/tab.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 1,
 		indent: '\t',
 		type: 'tab',
 	});
 });
 
-test('return indentation stats for equal tabs and spaces', t => {
+test('return indentation stats for equal tabs and spaces', () => {
 	const indent = detectIndent(getFile('fixture/mixed-tab.js'));
-	t.deepEqual(indent, {
+	assert.deepEqual(indent, {
 		amount: 1,
 		indent: '\t',
 		type: 'tab',
 	});
 });
 
-test('detect the indent of a file with mostly spaces', t => {
+test('detect the indent of a file with mostly spaces', () => {
 	const stats = detectIndent(getFile('fixture/mixed-space.js'));
-	t.is(stats.indent, '    ');
+	assert.equal(stats.indent, '    ');
 });
 
-test('return indentation stats for mostly spaces', t => {
+test('return indentation stats for mostly spaces', () => {
 	const stats = detectIndent(getFile('fixture/mixed-space.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '    ',
 		type: 'space',
 	});
 });
 
-test('detect the indent of a weirdly indented vendor prefixed CSS', t => {
+test('detect the indent of a weirdly indented vendor prefixed CSS', () => {
 	const stats = detectIndent(getFile('fixture/vendor-prefixed-css.css'));
-	t.is(stats.indent, '    ');
+	assert.equal(stats.indent, '    ');
 });
 
-test('return indentation stats for various spaces', t => {
+test('return indentation stats for various spaces', () => {
 	const stats = detectIndent(getFile('fixture/vendor-prefixed-css.css'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '    ',
 		type: 'space',
 	});
 });
 
-test('return `0` when there is no indentation', t => {
-	t.is(detectIndent('<ul></ul>').amount, 0);
+test('return `0` when there is no indentation', () => {
+	assert.equal(detectIndent('<ul></ul>').amount, 0);
 });
 
-test('return indentation stats for no indentation', t => {
+test('return indentation stats for no indentation', () => {
 	const stats = detectIndent('<ul></ul>');
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 0,
 		indent: '',
 		type: undefined,
 	});
 });
 
-test('return indentation stats for fifty-fifty indented files with spaces first', t => {
+test('return indentation stats for fifty-fifty indented files with spaces first', () => {
 	const stats = detectIndent(getFile('fixture/fifty-fifty-space-first.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '    ',
 		type: 'space',
 	});
 });
 
-test('return indentation stats for fifty-fifty indented files with tabs first', t => {
+test('return indentation stats for fifty-fifty indented files with tabs first', () => {
 	const stats = detectIndent(getFile('fixture/fifty-fifty-tab-first.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 1,
 		indent: '	',
 		type: 'tab',
 	});
 });
 
-test('return indentation stats for indented files with spaces and tabs last', t => {
+test('return indentation stats for indented files with spaces and tabs last', () => {
 	const stats = detectIndent(getFile('fixture/space-tab-last.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 1,
 		indent: '	',
 		type: 'tab',
 	});
 });
 
-test('detect the indent of a file with single line comments', t => {
+test('detect the indent of a file with single line comments', () => {
 	const stats = detectIndent(getFile('fixture/single-space-ignore.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '    ',
 		type: 'space',
 	});
 });
 
-test('return indentations status for indented files with single spaces only', t => {
+test('return indentations status for indented files with single spaces only', () => {
 	const stats = detectIndent(getFile('fixture/single-space-only.js'));
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 1,
 		indent: ' ',
 		type: 'space',
 	});
 });
 
-test('detect the indent of a file with many repeats after a single indent', t => {
+test('detect the indent of a file with many repeats after a single indent', () => {
 	const stats = detectIndent(getFile('fixture/long-repeat.js'));
-	t.is(stats.amount, 4);
+	assert.equal(stats.amount, 4);
 });
 
-test('multi-line comments should not affect indent detection', t => {
+test('multi-line comments should not affect indent detection', () => {
 	const originalCode = `interface Test {
     a: boolean
     b: boolean
@@ -164,12 +167,12 @@ test('multi-line comments should not affect indent detection', t => {
 	const originalIndent = detectIndent(originalCode);
 	const commentIndent = detectIndent(codeWithComments);
 
-	t.is(originalIndent.amount, 4);
-	t.is(commentIndent.amount, 4);
-	t.is(originalIndent.type, commentIndent.type);
+	assert.equal(originalIndent.amount, 4);
+	assert.equal(commentIndent.amount, 4);
+	assert.equal(originalIndent.type, commentIndent.type);
 });
 
-test('aligned JSDoc comments should not affect indent detection', t => {
+test('aligned JSDoc comments should not affect indent detection', () => {
 	const code = `/**
  * JSDoc comment
  * @param {string} param
@@ -180,11 +183,11 @@ function test() {
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('single-space alignment in comments should be ignored', t => {
+test('single-space alignment in comments should be ignored', () => {
 	const code = `function test() {
     const obj = {
         // Comment aligned
@@ -194,11 +197,11 @@ test('single-space alignment in comments should be ignored', t => {
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('mixed tabs and spaces with single-space alignment should detect tabs', t => {
+test('mixed tabs and spaces with single-space alignment should detect tabs', () => {
 	const code = `{
 	key: value,
 	 other: value, // single space + content
@@ -208,20 +211,20 @@ test('mixed tabs and spaces with single-space alignment should detect tabs', t =
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 1);
-	t.is(result.type, 'tab');
+	assert.equal(result.amount, 1);
+	assert.equal(result.type, 'tab');
 });
 
-test('handle empty string', t => {
+test('handle empty string', () => {
 	const stats = detectIndent('');
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 0,
 		indent: '',
 		type: undefined,
 	});
 });
 
-test('detect 2-space indentation', t => {
+test('detect 2-space indentation', () => {
 	const code = `module.exports = {
   name: 'test',
   nested: {
@@ -233,18 +236,18 @@ test('detect 2-space indentation', t => {
 };`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 2);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 2);
+	assert.equal(result.type, 'space');
 });
 
-test('handle CRLF line endings', t => {
+test('handle CRLF line endings', () => {
 	const code = 'function test() {\r\n    return true;\r\n}\r\n';
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('detect indent in deeply nested code', t => {
+test('detect indent in deeply nested code', () => {
 	const code = `if (a) {
     if (b) {
         if (c) {
@@ -258,11 +261,11 @@ test('detect indent in deeply nested code', t => {
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('detect indent with sparse indentation', t => {
+test('detect indent with sparse indentation', () => {
 	const code = `#ifndef HEADER_H
 #define HEADER_H
 
@@ -280,11 +283,11 @@ extern void cleanup();
 #endif`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('continuation/alignment lines should not override real indent when outnumbered', t => {
+test('continuation/alignment lines should not override real indent when outnumbered', () => {
 	const code = `function test(argumentOne,
                argumentTwo) {
     const a = 1;
@@ -297,11 +300,11 @@ test('continuation/alignment lines should not override real indent when outnumbe
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('detect 3-space indentation', t => {
+test('detect 3-space indentation', () => {
 	const code = `function test() {
    if (condition) {
       doSomething();
@@ -312,35 +315,37 @@ test('detect 3-space indentation', t => {
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 3);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 3);
+	assert.equal(result.type, 'space');
 });
 
-test('handle minimal signal with only one indent transition', t => {
+test('handle minimal signal with only one indent transition', () => {
 	const code = `if (true) {
     return 1;
 }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
 
-test('handle whitespace-only lines', t => {
+test('handle whitespace-only lines', () => {
 	const stats = detectIndent('    \n    \n    \n');
-	t.deepEqual(stats, {
+	assert.deepEqual(stats, {
 		amount: 4,
 		indent: '    ',
 		type: 'space',
 	});
 });
 
-test('handle file starting already indented', t => {
+test('handle file starting already indented', () => {
 	const code = `    function inner() {
         return true;
     }`;
 
 	const result = detectIndent(code);
-	t.is(result.amount, 4);
-	t.is(result.type, 'space');
+	assert.equal(result.amount, 4);
+	assert.equal(result.type, 'space');
 });
+
+/* eslint-enable unicorn/prefer-string-repeat */

@@ -1,3 +1,5 @@
+// `Indent` is published API and stays an interface rather than a type alias, so consumers can still augment it through declaration merging.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 export interface Indent {
 	/**
 	The type of indentation.

@@ -1,5 +1,5 @@
 // Detect either spaces or tabs but not both to properly handle tabs for indentation and spaces for alignment
-const INDENT_REGEX = /^(?:( )+|\t+)/;
+const INDENT_REGEX = /^(?:(?<space> )+|\t+)/v;
 
 const INDENT_TYPE_SPACE = 'space';
 const INDENT_TYPE_TAB = 'tab';
@@ -22,6 +22,9 @@ indents = {
 	s12: [1, 0],
 }
 ```
+
+@param {string} string - The text to scan for indents.
+@param {boolean} ignoreSingleSpaces - Whether to skip single-space indents and single-space changes, to avoid false positives from comment and value alignment.
 */
 function makeIndentsMap(string, ignoreSingleSpaces) {
 	const indents = new Map();
@@ -30,23 +33,23 @@ function makeIndentsMap(string, ignoreSingleSpaces) {
 	let previousSize = 0;
 	let previousIndentType;
 
-	// Indents key (ident type + size of the indents/unindents)
+	// Indents key (indent type + size of the indents/unindents)
 	let key;
 
-	for (const line of string.split(/\n/g)) {
+	for (const line of string.split(/\n/v)) {
 		if (!line) {
 			// Ignore empty lines
 			continue;
 		}
 
-		const matches = line.match(INDENT_REGEX);
+		const matches = INDENT_REGEX.exec(line);
 
 		if (matches === null) {
 			previousSize = 0;
 			previousIndentType = '';
 		} else {
 			const indent = matches[0].length;
-			const indentType = matches[1] ? INDENT_TYPE_SPACE : INDENT_TYPE_TAB;
+			const indentType = matches.groups.space ? INDENT_TYPE_SPACE : INDENT_TYPE_TAB;
 
 			// Ignore single space unless it's the only indent detected to prevent common false positives
 			if (shouldIgnoreSingleSpace(ignoreSingleSpaces, indentType, indent)) {
@@ -65,13 +68,13 @@ function makeIndentsMap(string, ignoreSingleSpaces) {
 			const indentDifference = indent - previousSize;
 			previousSize = indent;
 
-			// Previous line have same indent?
+			// Previous line has same indent?
 			if (indentDifference === 0) {
 				// Not a new "use" of the current indent:
 				use = 0;
 				// But do add a bit to it for breaking ties:
 				weight = 1;
-				// We use the key from previous loop
+				// We use the key from the previous loop
 			} else {
 				const absoluteIndentDifference = Math.abs(indentDifference);
 
@@ -101,8 +104,7 @@ function encodeIndentsKey(indentType, indentAmount) {
 
 // Extract the indent type and amount from a key of the indents Map.
 function decodeIndentsKey(indentsKey) {
-	const keyHasTypeSpace = indentsKey[0] === 's';
-	const type = keyHasTypeSpace ? INDENT_TYPE_SPACE : INDENT_TYPE_TAB;
+	const type = indentsKey[0] === 's' ? INDENT_TYPE_SPACE : INDENT_TYPE_TAB;
 
 	const amount = Number(indentsKey.slice(1));
 
@@ -117,11 +119,15 @@ function getMostUsedKey(indents) {
 	let maxWeight = 0;
 
 	for (const [key, [usedCount, weight]] of indents) {
-		if (usedCount > maxUsed || (usedCount === maxUsed && weight > maxWeight)) {
-			maxUsed = usedCount;
-			maxWeight = weight;
-			result = key;
+		const isBetterFit = usedCount > maxUsed || (usedCount === maxUsed && weight > maxWeight);
+
+		if (!isBetterFit) {
+			continue;
 		}
+
+		maxUsed = usedCount;
+		maxWeight = weight;
+		result = key;
 	}
 
 	return result;
