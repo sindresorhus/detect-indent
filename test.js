@@ -132,6 +132,30 @@ test('return indentations status for indented files with single spaces only', ()
 	});
 });
 
+test('detect the indent of nested JSON', () => {
+	const json = {
+		name: 'unicorn',
+		scripts: {
+			test: 'xo',
+			build: 'tsc',
+		},
+		files: [
+			'index.js',
+			'index.d.ts',
+		],
+		nested: {
+			deep: {
+				deeper: [
+					true,
+				],
+			},
+		},
+	};
+
+	const indents = [' ', '  ', '   ', '    ', '\t'];
+	assert.deepEqual(indents.map(indent => detectIndent(JSON.stringify(json, undefined, indent)).indent), indents);
+});
+
 test('detect the indent of a file with many repeats after a single indent', () => {
 	const stats = detectIndent(getFile('fixture/long-repeat.js'));
 	assert.equal(stats.amount, 4);

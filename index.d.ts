@@ -48,3 +48,5 @@ fs.writeFileSync('foo.json', JSON.stringify(json, undefined, indent));
 ```
 */
 export default function detectIndent(string: string): Indent;
+
+export {}; // eslint-disable-line unicorn/require-module-specifiers -- It stops the implicit export of the declarations without `export`.

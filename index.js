@@ -23,10 +23,10 @@ indents = {
 }
 ```
 
-@param {string} string - The text to scan for indents.
+@param {string[]} lines - The lines to scan for indents.
 @param {boolean} ignoreSingleSpaces - Whether to skip single-space indents and single-space changes, to avoid false positives from comment and value alignment.
 */
-function makeIndentsMap(string, ignoreSingleSpaces) {
+function makeIndentsMap(lines, ignoreSingleSpaces) {
 	const indents = new Map();
 
 	// Remember the size of previous line's indentation
@@ -36,7 +36,7 @@ function makeIndentsMap(string, ignoreSingleSpaces) {
 	// Indents key (indent type + size of the indents/unindents)
 	let key;
 
-	for (const line of string.split(/\r?\n/v)) {
+	for (const line of lines) {
 		if (!line) {
 			// Ignore empty lines
 			continue;
@@ -90,6 +90,11 @@ function makeIndentsMap(string, ignoreSingleSpaces) {
 			// Update the stats
 			const entry = indents.get(key);
 			indents.set(key, entry === undefined ? [1, 0] : [entry[0] + use, entry[1] + weight]);
+
+			// A second distinct indent means we will discard this map and scan again.
+			if (!ignoreSingleSpaces && indents.size > 1) {
+				break;
+			}
 		}
 	}
 
@@ -143,11 +148,13 @@ export default function detectIndent(string) {
 		throw new TypeError('Expected a string');
 	}
 
-	// Identify indents while skipping single space indents to avoid common edge cases (e.g. code comments)
-	// If no indents are identified, run again and include all indents for comprehensive detection
-	let indents = makeIndentsMap(string, true);
-	if (indents.size === 0) {
-		indents = makeIndentsMap(string, false);
+	const lines = string.split(/\r?\n/v);
+
+	// Check for a single kind of indent, including single space indents
+	// If there is more than one kind of indent, run again while skipping single space indents to avoid common edge cases (e.g. code comments)
+	let indents = makeIndentsMap(lines, false);
+	if (indents.size > 1) {
+		indents = makeIndentsMap(lines, true);
 	}
 
 	const keyOfMostUsedIndent = getMostUsedKey(indents);

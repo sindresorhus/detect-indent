@@ -56,7 +56,7 @@ Accepts a string and returns an object with stats about the indentation:
 
 ## Algorithm
 
-The current algorithm looks for the most common difference between two consecutive non-empty lines. Single-space indentations and changes are ignored by default to prevent common false positives from comment alignment.
+The current algorithm looks for the most common difference between two consecutive non-empty lines. Single-space indentations and changes are ignored by default to prevent common false positives from comment alignment. They are only used when there are no other indentation changes. This means that a small C++ class with a 1-space ` public:` and 2-space members can be detected as 1-space.
 
 In the following example, even if 4-space indentation appears 3 times while 2-space appears only 2 times, the 2-space indentation is detected because there are 4 indent changes of 2 spaces vs only 2 changes of 4 spaces:
 
