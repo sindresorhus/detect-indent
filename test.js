@@ -247,6 +247,31 @@ test('handle CRLF line endings', () => {
 	assert.equal(result.type, 'space');
 });
 
+test('blank lines with CRLF line endings should not affect indent detection', () => {
+	const code = `function test() {
+  if (condition) {
+    a();
+
+    b();
+
+    c();
+
+    d();
+
+    e();
+  }
+}`;
+
+	const expected = {
+		amount: 2,
+		indent: '  ',
+		type: 'space',
+	};
+
+	assert.deepEqual(detectIndent(code), expected);
+	assert.deepEqual(detectIndent(code.replaceAll('\n', '\r\n')), expected);
+});
+
 test('detect indent in deeply nested code', () => {
 	const code = `if (a) {
     if (b) {

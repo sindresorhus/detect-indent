@@ -36,7 +36,7 @@ function makeIndentsMap(string, ignoreSingleSpaces) {
 	// Indents key (indent type + size of the indents/unindents)
 	let key;
 
-	for (const line of string.split(/\n/v)) {
+	for (const line of string.split(/\r?\n/v)) {
 		if (!line) {
 			// Ignore empty lines
 			continue;
